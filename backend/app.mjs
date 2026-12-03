@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { resolve } from 'node:path';
@@ -120,6 +120,7 @@ export function createApp({
   secureCookies = false,
   localOnly = true,
   clientUrl,
+  ownerSetupKey = '',
   serveFrontend = true,
 } = {}) {
   const sessions = new Map();
@@ -174,7 +175,8 @@ export function createApp({
     const sid = readSessionId(request);
     const now = Date.now();
     const session = sessions.get(sid);
-    const ownerSetupAllowed = localOnly && isLoopback(request.socket.remoteAddress);
+    const localOwnerSetup = localOnly && isLoopback(request.socket.remoteAddress);
+    const ownerSetupAllowed = localOwnerSetup || ownerSetupKey.length >= 32;
     const ownerRegistrationOpen = (state) => ownerSetupAllowed && !state.accounts.some((entry) => entry.role === 'admin');
     const sessionView = (state, account) => ({
       role: account?.role ?? null,
@@ -197,6 +199,13 @@ export function createApp({
         throw new AppError(403, 'OWNER_REGISTRATION_LOCAL_ONLY', 'Create the station owner from the computer running AquaRefresh.');
       }
       return withSessionSlot(request, response, now, async () => {
+        if (payload.role === 'admin' && !localOwnerSetup) {
+          const supplied = Buffer.from(typeof payload.setupKey === 'string' ? payload.setupKey : '');
+          const expected = Buffer.from(ownerSetupKey);
+          if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) {
+            throw new AppError(403, 'INVALID_SETUP_KEY', 'Enter the station owner setup key provided by the deployment administrator.');
+          }
+        }
         const account = await prepareAccount(payload);
         const saved = await store.change((state) => registerAccount(state, account));
         return beginSession(saved.result, false, saved.state, 201);
