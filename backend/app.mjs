@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { authenticate, prepareAccount, publicAccount, registerAccount } from './accounts.mjs';
 import { AppError, saveInventory, saveOrder, saveProfile, updateStatus, viewState } from './domain.mjs';
 import { createStore } from './store.mjs';
+import { serveApiDocs } from './api-docs.mjs';
 
 const defaultDataFile = fileURLToPath(new URL('./data/accounts-state.json', import.meta.url));
 const cookieName = 'aq_session';
@@ -162,6 +163,7 @@ export function createApp({
     }
     const method = request.method;
     const path = new URL(request.url, 'http://localhost').pathname;
+    if (await serveApiDocs(request, response, path)) return;
     if (!path.startsWith('/api/')) {
       if (serveFrontend && await serveAsset(response, method, path)) return;
       throw new AppError(404, 'NOT_FOUND', 'Page unavailable.');
