@@ -105,6 +105,7 @@ function auth() {
     (registering?'minlength="12" aria-describedby="password-hint" ':'')+'maxlength="128" required></label>'+
     (registering?'<small id="password-hint">Use 12 to 128 characters.</small>':
       '<label class="choice"><input type="checkbox" name="remember">Keep me signed in</label>')+
+    (owner?'<label>Owner setup key<input name="setupKey" type="password" autocomplete="off" maxlength="256"></label><small>For hosted setup, enter the private key from your deployment administrator.</small>':'')+
     '<p class="error auth-error" role="alert" hidden></p>'+
     '<button class="btn">'+(owner?'Create owner account':registering?'Create customer account':'Sign in')+'</button></form>';
   const options = registering?buttons('Back to sign in','auth-mode','signin','secondary'):
@@ -310,7 +311,7 @@ function submitAuthentication(data) {
   const password = data.get('password');
   const email = data.get('email');
   const registering = authMode!=='signin';
-  const credentials = registering?{role:authMode,name:data.get('name'),email,password}:
+  const credentials = registering?{role:authMode,name:data.get('name'),email,password,setupKey:data.get('setupKey')}:
     {login:email,password,remember:data.has('remember')};
   return perform(async () => {
     try {

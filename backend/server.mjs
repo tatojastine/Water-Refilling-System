@@ -40,6 +40,7 @@ function start() {
     localOnly: !production && localOnly,
     secureCookies,
     clientUrl,
+    ownerSetupKey: process.env.AQUA_OWNER_SETUP_KEY?.trim(),
     serveFrontend: !production,
   });
   server.listen(port, host, () => {
